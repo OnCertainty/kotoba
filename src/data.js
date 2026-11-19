@@ -1,4 +1,4 @@
-// 자체 제작 학습 예문. level은 샘플용 권장 수준입니다.
+// 자체 제작 학습 예문(샘플). level은 샘플용 권장 수준입니다. JLPT 실제 단어는 아래 loadJlptData()로 불러옵니다.
 // id는 기존 학습 기록과 연결됩니다. 변경하거나 재사용하지 마세요.
 // 변환 사전과 학습 데이터를 분리하여 관리합니다.
 // conjugationClass: godan-* = 5단 동사, ichidan = 1단 동사,
@@ -317,3 +317,15 @@ export const categories = [
     "desc": "노랫말풍 자체 제작 예문"
   }
 ];
+
+// JLPT 실제 단어 데이터 (OpenJLPT + Tatoeba, CC BY-SA 4.0). scripts/build-jlpt.mjs로 생성합니다.
+// 용량이 커서 첫 화면과 분리해 비동기로 불러옵니다. id는 'ojlpt-<OpenJLPT id>'로 고정입니다.
+export async function loadJlptData() {
+  const [n2, n1] = await Promise.all([import('./vocab/jlpt-n2.js'), import('./vocab/jlpt-n1.js')]);
+  return [...n2.default, ...n1.default];
+}
+
+// 로마자 입력 변환 사전 (JMdict 파생, CC BY-SA 4.0). scripts/build-ime-dict.mjs로 생성합니다.
+export async function loadImeDictText() {
+  return (await import('./vocab/ime-dict.js')).default;
+}

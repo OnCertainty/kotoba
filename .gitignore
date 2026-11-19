@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .DS_Store
+.data-cache/
+test-results/
+playwright-report/
