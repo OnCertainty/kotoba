@@ -6,7 +6,7 @@ const KEY = 'kotoba-progress-v1';
 async function openHome(page) {
   await page.goto('/');
   const info = page.locator('.start-actions small');
-  await expect(info).toContainText('한 번에 최대 20문제');
+  await expect(info).toContainText(/한 번에 최대 \d+문제/);
   await expect(info).not.toContainText('불러오는 중', { timeout: 20_000 });
   return info;
 }
@@ -74,7 +74,10 @@ test.describe('학습 흐름', () => {
     const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
     expect(Object.keys(saved)).toHaveLength(20);
     await page.getByRole('button', { name: /학습 기록/ }).click();
-    await expect(page.locator('.record-list article')).toHaveCount(20);
+    await page.getByRole('tab', { name: /학습한 전체 단어/ }).click();
+    await expect(page.getByRole('tab', { name: /학습한 전체 단어/ })).toContainText('20');
+    await expect(page.locator('[data-testid=list-all] .word-row')).toHaveCount(15);   // 한 페이지 15개
+    await expect(page.locator('[data-testid=list-all] .pager')).toContainText('1 / 2');
   });
 
   test('오답은 10분 뒤 복습으로 잡힌다', async ({ page }) => {
@@ -247,4 +250,157 @@ test.describe('모바일 @mobile', () => {
     await expect(page.locator('.feedback')).toBeVisible();
     expect(await noOverflow()).toBe(true);
   });
+});
+
+// ---------- 학습 기록 (틀린 단어 · 저장된 단어 · 전체) ----------
+import n5 from '../src/vocab/jlpt-n5.js';
+const ids = n5.slice(0, 30).map(d => d.id);
+const T0 = Date.now();
+const rec = (wrong, correct, lastWrong, extra = {}) => ({
+  attempts: wrong + correct, correct, wrong, streak: 0, due: T0 + 3_600_000, last: lastWrong,
+  lastWrong, lastCorrect: correct ? lastWrong + 1 : null, ...extra,
+});
+async function seedStorage(page, values) {
+  await page.goto('/');
+  await page.evaluate(v => { localStorage.clear(); for (const [k, val] of Object.entries(v)) localStorage.setItem(k, JSON.stringify(val)); }, values);
+}
+async function openRecords(page, tab) {
+  await openHome(page);
+  await page.getByRole('button', { name: /학습 기록/ }).click();
+  if (tab) await page.getByRole('tab', { name: tab }).click();
+}
+const rowIds = (page, list) => page.locator(`[data-testid=${list}] .word-row`).evaluateAll(els => els.map(e => e.dataset.id));
+
+test.describe('학습 기록', () => {
+  test('정답 칸 별표로 저장하고, 새로고침 후에도 유지되며, 목록에서 해제할 수 있다', async ({ page }) => {
+    await page.goto('/');
+    await seedDue(page, ['ojlpt-e22d9858a2']);
+    await openHome(page);
+    await page.getByRole('button', { name: '선택 범위 복습하기' }).click();
+    await answer(page).fill('zz');
+    await page.getByRole('button', { name: '정답 확인' }).click();
+    const star = page.locator('.feedback .feedback-star');
+    await expect(star).toHaveText('☆');
+    await star.click();
+    await expect(star).toHaveText('★');
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await openRecords(page, /저장된 단어/);
+    await expect(page.getByRole('tab', { name: /저장된 단어/ })).toContainText('1');
+    await expect(page.locator('[data-testid=list-saved] .word-row')).toHaveCount(1);
+    await expect(page.locator('[data-testid=list-saved] .word-row')).toContainText('呼び止める');
+    await page.locator('[data-testid=list-saved] .word-row .star').click();
+    await expect(page.locator('[data-testid=list-saved] .word-row')).toHaveCount(0);
+  });
+
+  test('틀린 단어는 틀린 단어 목록에, 다시 맞히면 "틀렸지만 다시 맞췄어요"로 옮겨진다', async ({ page }) => {
+    await page.goto('/');
+    await seedDue(page, ['ojlpt-e22d9858a2']);
+    await openHome(page);
+    await page.getByRole('button', { name: '선택 범위 복습하기' }).click();
+    await answer(page).fill('zz');
+    await page.getByRole('button', { name: '정답 확인' }).click();   // 또 틀림 (기존 기록 1회 + 1)
+    await page.getByRole('button', { name: /학습 기록/ }).click();
+    await page.getByRole('tab', { name: /틀린 단어/ }).click();
+    await expect(page.locator('[data-testid=list-wrong] .word-row')).toContainText('틀림 2');
+    await expect(page.locator('[data-testid=list-recovered] .word-row')).toHaveCount(0);
+    // 다시 맞히기
+    await page.evaluate(k => { const p = JSON.parse(localStorage.getItem(k)); for (const r of Object.values(p)) r.due = 0; localStorage.setItem(k, JSON.stringify(p)); }, KEY);
+    await openHome(page);
+    await page.getByRole('button', { name: '선택 범위 복습하기' }).click();
+    await answer(page).fill('yobitometa');
+    await page.getByRole('button', { name: '정답 확인' }).click();
+    await expect(page.locator('.feedback')).toHaveClass(/success/);
+    await page.getByRole('button', { name: /학습 기록/ }).click();
+    await expect(page.locator('[data-testid=list-wrong] .word-row')).toHaveCount(0);
+    await expect(page.locator('[data-testid=list-recovered] .word-row')).toContainText('맞힘 1');
+    const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k))['ojlpt-e22d9858a2'], KEY);
+    expect(saved.wrong).toBe(2);
+    expect(saved.correct).toBe(1);
+    expect(saved.lastWrong).toBeGreaterThan(0);
+    expect(saved.lastCorrect).toBeGreaterThan(saved.lastWrong);
+  });
+
+  test('틀린 단어 정렬: 최근 틀린 순(기본) / 많이 틀린 순', async ({ page }) => {
+    await seedStorage(page, { [KEY]: { [ids[0]]: rec(1, 0, T0 - 1000), [ids[1]]: rec(5, 0, T0 - 9000), [ids[2]]: rec(3, 0, T0 - 5000) } });
+    await openRecords(page, /틀린 단어/);
+    expect(await rowIds(page, 'list-wrong')).toEqual([ids[0], ids[2], ids[1]]);
+    await page.locator('[data-testid=list-wrong]').getByRole('button', { name: '많이 틀린 순' }).click();
+    expect(await rowIds(page, 'list-wrong')).toEqual([ids[1], ids[2], ids[0]]);
+  });
+
+  test('저장된 단어도 많이 틀린 순으로 정렬할 수 있다', async ({ page }) => {
+    await seedStorage(page, {
+      [KEY]: { [ids[0]]: rec(1, 0, T0 - 1000), [ids[1]]: rec(4, 2, T0 - 2000) },
+      'kotoba-saved-v1': { [ids[0]]: T0, [ids[1]]: T0 - 100, [ids[2]]: T0 - 50 },
+    });
+    await openRecords(page, /저장된 단어/);
+    expect(await rowIds(page, 'list-saved')).toEqual([ids[0], ids[2], ids[1]]);
+    await page.locator('[data-testid=list-saved]').getByRole('button', { name: '많이 틀린 순' }).click();
+    expect(await rowIds(page, 'list-saved')).toEqual([ids[1], ids[0], ids[2]]);
+  });
+
+  test('학습한 전체 단어: 최근 학습 / 많이 틀린 / 정답률 낮은 / 복습 임박 순 정렬', async ({ page }) => {
+    await seedStorage(page, { [KEY]: {
+      [ids[0]]: rec(1, 3, T0 - 1000, { due: T0 + 5 * 3_600_000 }),
+      [ids[1]]: rec(4, 1, T0 - 3000, { due: T0 + 1 * 3_600_000 }),
+      [ids[2]]: rec(2, 0, T0 - 2000, { due: T0 + 3 * 3_600_000 }),
+    } });
+    await openRecords(page, /학습한 전체 단어/);
+    const list = page.locator('[data-testid=list-all]');
+    expect(await rowIds(page, 'list-all')).toEqual([ids[0], ids[2], ids[1]]);
+    await list.getByRole('button', { name: '많이 틀린 순' }).click();
+    expect(await rowIds(page, 'list-all')).toEqual([ids[1], ids[2], ids[0]]);
+    await list.getByRole('button', { name: '정답률 낮은 순' }).click();
+    expect(await rowIds(page, 'list-all')).toEqual([ids[2], ids[1], ids[0]]);
+    await list.getByRole('button', { name: '복습 임박 순' }).click();
+    expect(await rowIds(page, 'list-all')).toEqual([ids[1], ids[2], ids[0]]);
+    await expect(list.getByRole('button', { name: '복습 임박 순' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('목록이 길면 페이지로 나뉘고, 한 줄 높이는 48px 이하다', async ({ page }) => {
+    const progress = Object.fromEntries(ids.slice(0, 22).map((id, i) => [id, rec(1, 0, T0 - i * 1000)]));
+    await seedStorage(page, { [KEY]: progress });
+    await openRecords(page, /틀린 단어/);
+    const rows = page.locator('[data-testid=list-wrong] .word-row');
+    await expect(rows).toHaveCount(15);
+    const box = await rows.first().boundingBox();
+    expect(box.height).toBeLessThanOrEqual(48);
+    await page.locator('[data-testid=list-wrong] .pager').getByRole('button', { name: '다음 페이지' }).click();
+    await expect(rows).toHaveCount(7);
+    await expect(page.locator('[data-testid=list-wrong] .pager')).toContainText('2 / 2');
+  });
+
+  test('"이 목록으로 복습하기"는 선택한 문제 수만큼 그 목록의 단어로 세션을 시작한다', async ({ page }) => {
+    const progress = Object.fromEntries(ids.slice(0, 8).map((id, i) => [id, rec(i + 1, 0, T0 - i * 1000)]));
+    await seedStorage(page, { [KEY]: progress });
+    await openRecords(page, /틀린 단어/);
+    await page.locator('#records-session-size').selectOption('5');
+    const btn = page.locator('[data-testid=list-wrong]').getByRole('button', { name: /이 목록으로 복습하기/ });
+    await expect(btn).toContainText('5문제');
+    await btn.click();
+    await expect(page.locator('.study-top span')).toHaveText('1 / 5');
+  });
+
+  test('홈에서 한 세션 문제 수를 50개까지 고를 수 있고, 다시 열어도 유지된다', async ({ page }) => {
+    await openHome(page);
+    const select = page.locator('#home-session-size');
+    await expect(select.locator('option')).toHaveText(['5', '10', '15', '20', '30', '40', '50']);
+    await select.selectOption('50');
+    await page.reload();
+    await openHome(page);
+    await expect(page.locator('#home-session-size')).toHaveValue('50');
+    await page.getByRole('button', { name: /학습 시작하기/ }).click();
+    await expect(page.locator('.study-top span')).toHaveText('1 / 50');
+  });
+});
+
+test('학습 기록 화면도 휴대폰에서 가로 스크롤이 없다 @mobile', async ({ page }) => {
+  const progress = Object.fromEntries(ids.slice(0, 5).map((id, i) => [id, rec(i + 1, i % 2, T0 - i * 1000)]));
+  await seedStorage(page, { [KEY]: progress, 'kotoba-saved-v1': { [ids[0]]: T0 } });
+  await openRecords(page);
+  for (const tab of [/틀린 단어/, /저장된 단어/, /학습한 전체 단어/]) {
+    await page.getByRole('tab', { name: tab }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
 });
