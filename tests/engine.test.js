@@ -156,3 +156,14 @@ test('example sentences carry furigana that matches the original text', () => {
     if (d.beforeRuby || d.afterRuby) assert.ok(['openjlpt', 'tatoeba'].includes(d.furigana), d.id);
   }
 });
+
+test('Korean translations: Tatoeba (human) first, DeepL for the rest, English kept for reference', () => {
+  for (const d of jlpt) {
+    if (d.translationLang === 'ko') {
+      assert.ok(['tatoeba', 'deepl'].includes(d.translationSource), d.id);
+      assert.ok(/[가-힣]/.test(d.translation), `${d.id} ${d.translation}`);
+    }
+    if (d.translationSource === 'deepl') assert.ok(d.translationEn && !d.tatoebaKoId, d.id);
+    if (d.tatoebaKoId) assert.equal(d.translationSource, 'tatoeba', d.id);
+  }
+});

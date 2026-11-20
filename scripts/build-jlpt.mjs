@@ -269,6 +269,7 @@ const fromSentence = (word, sid, example, textToken = null) => {
       ...rubyFields(sid, text, at, at + form.length),
       translation: ko ? ko.text : en,
       translationLang: ko ? 'ko' : 'en',
+      ...(ko ? { translationSource: 'tatoeba' } : {}),
       ...(ko && en ? { translationEn: en } : {}),
       answer: form,
       reading: formReading,
@@ -328,6 +329,17 @@ function textSearch(w) {
   return best;
 }
 
+// DeepL 번역 (scripts/translate-deepl.mjs가 만든 캐시). 예문 선택이 끝난 뒤에만 적용해
+// 사람이 번역한 Tatoeba 한국어가 있는 문장을 고르는 기존 순서를 바꾸지 않습니다.
+const deeplFile = path.join(cache, 'deepl-ko.json');
+const deepl = fs.existsSync(deeplFile) ? JSON.parse(fs.readFileSync(deeplFile, 'utf8')) : {};
+function applyDeepl(item) {
+  if (item.translationLang === 'ko') return item;
+  const t = deepl[String(item.tatoebaId)];
+  if (!t?.ko || t.ja !== item.before + item.answer + item.after) return item;
+  return { ...item, translation: t.ko, translationLang: 'ko', translationSource: 'deepl', translationEn: item.translation };
+}
+
 const report = { generatedAt: new Date().toISOString(), levels: {} };
 fs.mkdirSync(path.join(root, 'src', 'vocab'), { recursive: true });
 for (const level of levels) {
@@ -360,7 +372,7 @@ for (const level of levels) {
       const hit = textSearch(w);
       if (hit) { best = hit; textSearched++; }
     }
-    if (best) items.push(best.item); else missing.push(`${w.word}(${w.reading})`);
+    if (best) items.push(applyDeepl(best.item)); else missing.push(`${w.word}(${w.reading})`);
   }
   const file = path.join(root, 'src', 'vocab', `jlpt-${level.toLowerCase()}.js`);
   fs.writeFileSync(file,
@@ -371,6 +383,7 @@ for (const level of levels) {
   report.levels[level] = {
     words: words.length, items: items.length, missing: missing.length,
     koreanSentence: items.filter(i => i.translationLang === 'ko').length,
+    koreanByDeepl: items.filter(i => i.translationSource === 'deepl').length,
     supplementedFromTatoeba: supplemented, foundByTextSearch: textSearched, withEnding: items.filter(i => i.ending).length,
     rejectedExampleReasons: reasons, missingWords: missing,
   };

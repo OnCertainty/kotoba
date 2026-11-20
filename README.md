@@ -51,7 +51,7 @@ Enter 한 번으로 현재 후보 선택, 다시 Enter로 제출. ↑↓로 후�
 
 ## 제한 사항 / 다음 개발
 - JLPT 단어 예문은 Tatoeba 문장(CC BY 2.0 FR)이며 출처는 DATA_LICENSE.md에 있습니다. 실제 작품 대사·가사·시험 문제는 수록하지 않았습니다.
-- JLPT 단어 뜻은 아직 영어입니다. 예문 번역도 Tatoeba에 한국어가 있는 경우(약 3%)만 한국어이고 나머지는 영어입니다.
+- JLPT 단어 뜻은 아직 영어입니다. 예문 번역은 Tatoeba 사람 번역(약 3%)을 우선 쓰고, 나머지는 DeepL 기계 번역입니다 (화면에 "DeepL 번역" 표시).
 - 권장 JLPT 등급은 샘플용이며 공식 어휘 분류가 아닙니다. JPT 점수별 분류는 미구현입니다.
 - 입문 문자 강좌, 전체 일본어 IME, 문맥 기반 한자 변환, 음성, 계정 및 동기화는 아직 없습니다.
 - 후보는 학습 데이터에 등장하는 정답 표기와 소규모 동음이의어 사전으로 구성합니다. 일반 일본어 문장 입력용 변환기가 아닙니다.
@@ -69,7 +69,8 @@ Enter 한 번으로 현재 후보 선택, 다시 Enter로 제출. ↑↓로 후�
 ## JLPT 데이터·변환 사전 다시 만들기
 ```bash
 node scripts/fetch-sources.mjs N5 N4 N3 N2 N1
+node scripts/translate-deepl.mjs      # 선택: 한국어 번역이 없는 예문을 DeepL로 번역 (환경 변수 DEEPL_AUTH_KEY 필요, 이미 번역한 문장은 건너뜀)
 node scripts/build-jlpt.mjs N1 N2
 node scripts/build-ime-dict.mjs
 ```
-원본은 `.data-cache/`(Git 제외)에 저장되고, 생성 통계는 `.data-cache/build-report.json`에 남습니다.
+DeepL 번역 결과는 `.data-cache/deepl-ko.json`에 보관되므로, 데이터를 다시 만들 때 재번역하지 않습니다. 원본은 `.data-cache/`(Git 제외)에 저장되고, 생성 통계는 `.data-cache/build-report.json`에 남습니다.

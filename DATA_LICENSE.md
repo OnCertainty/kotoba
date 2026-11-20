@@ -29,6 +29,7 @@ kotoba의 **앱 코드**와 **학습 데이터**는 라이선스가 다릅니다
 - Tatoeba 단어 색인으로 예문 속 단어 위치를 찾아 빈칸을 만들고, 정답을 어간과 활용 부분으로 나눴습니다.
 - 색인에 없는 명사·부사 등 일부는 Tatoeba 일본어 문장에서 직접 찾았습니다 (`exampleMatch: "text"`).
 - 품사 태그를 한국어 설명으로 바꾸고, 정답 읽기의 로마자를 만들었습니다.
+- 예문 한국어 번역: Tatoeba에 사람이 번역한 한국어가 있으면 그것을 쓰고(`translationSource: "tatoeba"`), 없으면 [DeepL API](https://www.deepl.com/pro-api)로 기계 번역했습니다(`translationSource: "deepl"`, 앱에 "DeepL 번역" 표시). 원문 영어 번역은 `translationEn`에 남겨 두었습니다.
 - 예문 후리가나는 OpenJLPT 예문 후리가나를 먼저 쓰고, 없으면 Tatoeba 후리가나(jpn_transcriptions)를 씁니다 (`furigana` 필드에 출처 표시). 원문과 글자가 정확히 일치하는 것만 썼습니다.
 
 ### 예문 출처 표시

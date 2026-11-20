@@ -219,6 +219,22 @@ test.describe('후리가나', () => {
   });
 });
 
+test.describe('네이버 일본어 사전 링크', () => {
+  test('채점 후 정답 아래에 기본형 검색 링크가 새 탭으로 열린다', async ({ page }) => {
+    await page.goto('/');
+    await seedDue(page, ['ojlpt-e22d9858a2']);   // 정답 呼び止めた, 기본형 呼び止める
+    await openHome(page);
+    await page.getByRole('button', { name: '선택 범위 복습하기' }).click();
+    await expect(page.getByRole('link', { name: /네이버 일본어 사전에서 찾아보기/ })).toHaveCount(0);   // 채점 전에는 없음
+    await answer(page).fill('zz');
+    await page.getByRole('button', { name: '정답 확인' }).click();
+    const link = page.getByRole('link', { name: /네이버 일본어 사전에서 찾아보기/ });
+    await expect(link).toHaveAttribute('href', 'https://ja.dict.naver.com/#/search?query=' + encodeURIComponent('呼び止める'));
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toContainText('呼び止める');
+  });
+});
+
 test.describe('모바일 @mobile', () => {
   test('가로 스크롤 없이 학습 화면을 쓸 수 있다 @mobile', async ({ page }) => {
     await openHome(page);
