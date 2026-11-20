@@ -143,3 +143,16 @@ test('katakana long vowels after small kana', () => {
   assert.equal(toKatakanaLong('しゃあぷ'), 'シャープ');
   assert.ok(candidates(toKana('nyuusu', true), []).includes('ニュース'));
 });
+
+test('example sentences carry furigana that matches the original text', () => {
+  const strip = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '$1');
+  const withKanji = jlpt.filter(d => /[一-龯々]/.test(d.before + d.after));
+  const covered = withKanji.filter(d => d.beforeRuby || d.afterRuby);
+  assert.ok(covered.length / withKanji.length > 0.97, `${covered.length}/${withKanji.length}`);
+  for (const d of jlpt) {
+    if (d.beforeRuby) assert.equal(strip(d.beforeRuby), d.before, d.id);
+    if (d.afterRuby) assert.equal(strip(d.afterRuby), d.after, d.id);
+    for (const [, , r] of `${d.beforeRuby || ''}${d.afterRuby || ''}`.matchAll(/\{([^|}]+)\|([^}]+)\}/g)) assert.ok(/^[ぁ-ゖー]+$/.test(r), `${d.id} ${r}`);
+    if (d.beforeRuby || d.afterRuby) assert.ok(['openjlpt', 'tatoeba'].includes(d.furigana), d.id);
+  }
+});

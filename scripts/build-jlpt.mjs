@@ -105,6 +105,79 @@ function parseFurigana(f) {
   while ((m = re.exec(f))) segs.push(m[3] ? { text: m[3], reading: m[3] } : { text: m[1], reading: m[2] });
   return segs;
 }
+// ---------- 예문 후리가나 ----------
+// 출처 우선순위: OpenJLPT 예문 후리가나 → Tatoeba 후리가나(jpn_transcriptions)
+// 결과 표기: 빈칸 앞뒤 문장을 "{漢字|かんじ}" 표시가 섞인 문자열로 저장합니다 (앱에서 <ruby>로 표시).
+const furiganaSources = new Map();   // Tatoeba 문장 id → [{ kind, raw }] (앞의 것부터 시도)
+const addSource = (id, src) => { if (!furiganaSources.has(id)) furiganaSources.set(id, []); furiganaSources.get(id).push(src); };
+for (const l of ['n5', 'n4', 'n3', 'n2', 'n1']) {
+  const f = path.join(cache, 'openjlpt', `${l}.json`);
+  if (!fs.existsSync(f)) continue;
+  for (const w of JSON.parse(fs.readFileSync(f, 'utf8'))) for (const e of w.examples || []) {
+    if (e.furigana && !furiganaSources.get(e.tatoeba_id)?.length) addSource(e.tatoeba_id, { kind: 'openjlpt', raw: e.furigana });
+  }
+}
+const transcriptionFile = path.join(cache, 'tatoeba', 'jpn_transcriptions.tsv');
+if (fs.existsSync(transcriptionFile)) {
+  for (const line of readLines('tatoeba/jpn_transcriptions.tsv')) {
+    const [id, , script, , text] = line.split('\t');
+    if (script === 'Hrkt' && text) addSource(Number(id), { kind: 'tatoeba', raw: text });
+  }
+} else console.warn('경고: jpn_transcriptions.tsv 없음 — OpenJLPT 후리가나만 씁니다 (fetch-sources.mjs 실행 권장)');
+
+// Tatoeba "[場所|ば|しょ]" → 한자별 조각. 빈 읽기는 앞 글자 읽기에 포함된 것 ([10分|じゅっ||ぷん] → 10:じゅっ, 分:ぷん)
+function parseTranscription(t) {
+  const segs = [];
+  const re = /\[([^|\]]+)((?:\|[^|\]]*)+)\]|([^[])/g;
+  let m;
+  while ((m = re.exec(t))) {
+    if (m[3]) { segs.push({ text: m[3], reading: m[3] }); continue; }
+    const chars = [...m[1]], readings = m[2].slice(1).split('|');
+    if (readings.length === chars.length && readings[0]) {
+      for (let i = 0; i < chars.length; i++) {
+        if (readings[i]) segs.push({ text: chars[i], reading: readings[i] });
+        else segs[segs.length - 1].text += chars[i];
+      }
+    } else segs.push({ text: m[1], reading: readings.join('') || m[1] });   // 읽기가 비면 ([２|]) 읽기 없이 둠
+  }
+  return segs;
+}
+// 문장 전체 후리가나 조각. 원문과 글자가 정확히 같고 읽기가 모두 가나일 때만 씁니다.
+function furiganaSegments(sid, text) {
+  if (/[{}|]/.test(text)) return null;
+  for (const src of furiganaSources.get(sid) || []) {
+    const segs = src.kind === 'openjlpt' ? parseFurigana(src.raw) : parseTranscription(src.raw);
+    if (segs.map(s => s.text).join('') !== text) continue;
+    if (segs.some(s => s.text !== s.reading && !isKana(s.reading))) continue;
+    return { kind: src.kind, segs };
+  }
+  return null;
+}
+// [start, end) 범위를 "{漢字|かんじ}" 표시 문자열로. 범위 경계에 걸친 한자 묶음은 읽기 없이 둡니다.
+function rubyMarkup(segs, start, end) {
+  let pos = 0, out = '';
+  for (const s of segs) {
+    const a = pos, b = pos + s.text.length;
+    pos = b;
+    if (b <= start || a >= end) continue;
+    const ruby = s.text !== s.reading && /[^ぁ-ゖァ-ヺー]/.test(s.text);
+    out += ruby && a >= start && b <= end ? `{${s.text}|${toHiragana(s.reading)}}` : s.text.slice(Math.max(0, start - a), Math.min(s.text.length, end - a));
+  }
+  return out;
+}
+
+// 문제 데이터용 후리가나 필드: beforeRuby / afterRuby (한자가 없으면 생략)
+function rubyFields(sid, text, start, end) {
+  const f = furiganaSegments(sid, text);
+  if (!f) return {};
+  const beforeRuby = rubyMarkup(f.segs, 0, start), afterRuby = rubyMarkup(f.segs, end, text.length);
+  const out = {};
+  if (beforeRuby.includes('{')) out.beforeRuby = beforeRuby;
+  if (afterRuby.includes('{')) out.afterRuby = afterRuby;
+  if (out.beforeRuby || out.afterRuby) out.furigana = f.kind;
+  return out;
+}
+
 // 문장의 [start, end) 범위가 후리가나 단위 경계와 맞으면 그 읽기를 돌려줍니다.
 function readingFromFurigana(furigana, sentence, start, end) {
   const segs = parseFurigana(furigana);
@@ -193,6 +266,7 @@ const fromSentence = (word, sid, example, textToken = null) => {
       category: 'exam',
       level: word.level,
       before, after,
+      ...rubyFields(sid, text, at, at + form.length),
       translation: ko ? ko.text : en,
       translationLang: ko ? 'ko' : 'en',
       ...(ko && en ? { translationEn: en } : {}),

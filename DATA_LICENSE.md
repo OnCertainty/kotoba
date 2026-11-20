@@ -23,12 +23,13 @@ kotoba의 **앱 코드**와 **학습 데이터**는 라이선스가 다릅니다
 | [OpenJLPT](https://github.com/evanclan/OpenJLPT) | 단어 목록, 읽기, 품사, 영어 뜻, 예문 연결 | CC BY-SA 4.0 |
 | [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) — Electronic Dictionary Research and Development Group | 품사, 읽기 검증 (OpenJLPT 경유) | CC BY-SA 4.0 ([EDRDG 라이선스](https://www.edrdg.org/edrdg/licence.html)) |
 | [Jonathan Waller의 JLPT 목록](https://www.tanos.co.uk/jlpt/) | N5~N1 등급 배정 (OpenJLPT 경유) | CC BY |
-| [Tatoeba](https://tatoeba.org) | 일본어 예문, 영어·한국어 번역, 단어 색인(jpn_indices, Tanaka 코퍼스 B lines) | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/deed.ko) |
+| [Tatoeba](https://tatoeba.org) | 일본어 예문, 영어·한국어 번역, 단어 색인(jpn_indices, Tanaka 코퍼스 B lines), 예문 후리가나(jpn_transcriptions) | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/deed.ko) |
 
 ### 가공 내용
 - Tatoeba 단어 색인으로 예문 속 단어 위치를 찾아 빈칸을 만들고, 정답을 어간과 활용 부분으로 나눴습니다.
 - 색인에 없는 명사·부사 등 일부는 Tatoeba 일본어 문장에서 직접 찾았습니다 (`exampleMatch: "text"`).
 - 품사 태그를 한국어 설명으로 바꾸고, 정답 읽기의 로마자를 만들었습니다.
+- 예문 후리가나는 OpenJLPT 예문 후리가나를 먼저 쓰고, 없으면 Tatoeba 후리가나(jpn_transcriptions)를 씁니다 (`furigana` 필드에 출처 표시). 원문과 글자가 정확히 일치하는 것만 썼습니다.
 
 ### 예문 출처 표시
 각 문제의 `tatoebaId`(일본어)와 `tatoebaKoId`(한국어 번역이 있을 때)가 Tatoeba 문장 번호입니다.

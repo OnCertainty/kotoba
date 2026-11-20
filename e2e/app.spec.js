@@ -192,6 +192,33 @@ test.describe('정답 판정', () => {
   }
 });
 
+test.describe('후리가나', () => {
+  test('예문에 후리가나가 있고, 빈칸 읽기는 채점 전에 보이지 않으며, 끄고 켤 수 있다', async ({ page }) => {
+    await page.goto('/');
+    await seedDue(page, ['ojlpt-e22d9858a2']);   // 警察官が私を【呼び止めた】時、…
+    await openHome(page);
+    await page.getByRole('button', { name: '선택 범위 복습하기' }).click();
+    const q = page.locator('.question');
+    await expect(q.locator('rt').first()).toBeVisible();
+    await expect(q.locator('ruby', { hasText: '警察官' })).toContainText('けいさつかん');
+    await expect(q.locator('.blank rt')).toHaveCount(0);
+    await expect(q).not.toContainText('よびとめた');
+    const toggle = page.getByRole('button', { name: /ふりがな/ });
+    await toggle.click();
+    await expect(q.locator('rt')).toHaveCount(0);
+    await expect(q).toContainText('警察官が私を');
+    await page.reload();                                  // 설정은 다시 열어도 유지
+    await openHome(page);
+    await page.getByRole('button', { name: '선택 범위 복습하기' }).click();
+    await expect(page.locator('.question rt')).toHaveCount(0);
+    await page.getByRole('button', { name: /ふりがな/ }).click();
+    await expect(page.locator('.question rt').first()).toBeVisible();
+    await answer(page).fill('yobitometa');
+    await page.getByRole('button', { name: '정답 확인' }).click();
+    await expect(page.locator('.feedback .ruby-sentence ruby', { hasText: '呼び止めた' })).toContainText('よびとめた');
+  });
+});
+
 test.describe('모바일 @mobile', () => {
   test('가로 스크롤 없이 학습 화면을 쓸 수 있다 @mobile', async ({ page }) => {
     await openHome(page);

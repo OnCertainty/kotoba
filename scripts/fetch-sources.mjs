@@ -21,7 +21,8 @@ const tt = path.join(cache, 'tatoeba');
 fs.mkdirSync(tt, { recursive: true });
 const TT = 'https://downloads.tatoeba.org/exports/';
 for (const f of ['per_language/jpn/jpn_sentences.tsv.bz2', 'per_language/kor/kor_sentences.tsv.bz2', 'per_language/jpn/jpn-kor_links.tsv.bz2',
-  'per_language/eng/eng_sentences.tsv.bz2', 'per_language/jpn/jpn-eng_links.tsv.bz2', 'jpn_indices.tar.bz2']) {
+  'per_language/eng/eng_sentences.tsv.bz2', 'per_language/jpn/jpn-eng_links.tsv.bz2', 'per_language/jpn/jpn_transcriptions.tsv.bz2',
+  'jpn_indices.tar.bz2']) {
   const name = path.basename(f);
   run('curl', ['-sSfL', '-o', name, TT + f], tt);
   if (name.endsWith('.tar.bz2')) { run('tar', ['xjf', name], tt); fs.rmSync(path.join(tt, name)); }
