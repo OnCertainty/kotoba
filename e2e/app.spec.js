@@ -48,7 +48,7 @@ test.describe('홈 화면', () => {
   });
 
   test('데이터 파일을 못 불러와도 샘플로 학습할 수 있다', async ({ page }) => {
-    await page.route(/jlpt-n[12]-.*\.js$/, route => route.abort());
+    await page.route(/jlpt-n[1-5]-.*\.js$/, route => route.abort());
     await page.goto('/');
     await expect(page.locator('.start-actions small')).toContainText('불러오지 못했어요');
     await expect(page.locator('.start-actions small')).toContainText('7개 예문');

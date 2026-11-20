@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cache = path.join(root, '.data-cache');
-const levels = (process.argv.slice(2).length ? process.argv.slice(2) : ['N1', 'N2']).map(l => l.toLowerCase());
+const levels = (process.argv.slice(2).length ? process.argv.slice(2) : ['N1', 'N2', 'N3', 'N4', 'N5']).map(l => l.toLowerCase());
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 
 const oj = path.join(cache, 'openjlpt');

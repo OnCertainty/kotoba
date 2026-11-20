@@ -321,8 +321,11 @@ export const categories = [
 // JLPT 실제 단어 데이터 (OpenJLPT + Tatoeba, CC BY-SA 4.0). scripts/build-jlpt.mjs로 생성합니다.
 // 용량이 커서 첫 화면과 분리해 비동기로 불러옵니다. id는 'ojlpt-<OpenJLPT id>'로 고정입니다.
 export async function loadJlptData() {
-  const [n2, n1] = await Promise.all([import('./vocab/jlpt-n2.js'), import('./vocab/jlpt-n1.js')]);
-  return [...n2.default, ...n1.default];
+  const levels = await Promise.all([
+    import('./vocab/jlpt-n5.js'), import('./vocab/jlpt-n4.js'), import('./vocab/jlpt-n3.js'),
+    import('./vocab/jlpt-n2.js'), import('./vocab/jlpt-n1.js'),
+  ]);
+  return levels.flatMap(m => m.default);
 }
 
 // 로마자 입력 변환 사전 (JMdict 파생, CC BY-SA 4.0). scripts/build-ime-dict.mjs로 생성합니다.

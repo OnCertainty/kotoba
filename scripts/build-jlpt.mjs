@@ -2,7 +2,7 @@
 //
 // 사용법:
 //   node scripts/fetch-sources.mjs        (원본 자료를 .data-cache/에 내려받음)
-//   node scripts/build-jlpt.mjs N1 N2     (src/vocab/jlpt-n1.js, jlpt-n2.js 생성)
+//   node scripts/build-jlpt.mjs N1 N2 N3 N4 N5   (src/vocab/jlpt-n1.js … jlpt-n5.js 생성)
 //
 // 빈칸 형태는 Tatoeba의 jpn_indices(Tanaka 코퍼스 B lines)에서 가져옵니다.
 // B line 토큰 형식: 표제어(읽기)[의미번호]{문장 속 형태}~   (~ = 검수된 좋은 예문)
@@ -17,7 +17,7 @@ import { toRomaji, toHiragana, reinflect } from '../src/engine.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cache = path.join(root, '.data-cache');
-const levels = (process.argv.slice(2).length ? process.argv.slice(2) : ['N1', 'N2']).map(l => l.toUpperCase());
+const levels = (process.argv.slice(2).length ? process.argv.slice(2) : ['N1', 'N2', 'N3', 'N4', 'N5']).map(l => l.toUpperCase());
 
 const readLines = file => fs.readFileSync(path.join(cache, file), 'utf8').split('\n').filter(Boolean);
 

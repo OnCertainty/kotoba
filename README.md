@@ -14,7 +14,7 @@
 ## 구현 내용
 - React 18 + Vite, 반응형 화면
 - JLPT N5~N1 또는 전체 수준 선택, 콘텐츠 다중 선택
-- JLPT N2·N1 실제 단어 약 4,000개: OpenJLPT 단어 + Tatoeba 실제 예문 빈칸 문제 (N5~N3은 아직 샘플만)
+- JLPT N5~N1 실제 단어 약 6,850개: OpenJLPT 단어 + Tatoeba 실제 예문 빈칸 문제 (N5 638, N4 602, N3 1,594, N2 1,535, N1 2,483)
 - 영화/애니메이션 대사풍, JPOP 노랫말풍 등 자체 제작 샘플 예문 17개
 - 정답을 어간과 활용 부분으로 나눠 표시 (예: 食べ + たかった)
 - 예문 한자 위에 후리가나 표시 (OpenJLPT·Tatoeba 출처). 빈칸 읽기는 채점 후에만 보이며, 문제 화면의 ふりがな 버튼으로 끄고 켤 수 있음 (설정은 브라우저에 저장)
@@ -40,7 +40,7 @@ Enter 한 번으로 현재 후보 선택, 다시 Enter로 제출. ↑↓로 후�
 ## 파일
 - src/main.jsx: 화면·학습 상태·복습 기록
 - src/data.js: 샘플 예문, JLPT 데이터 불러오기
-- src/vocab/jlpt-n1.js, jlpt-n2.js: JLPT 단어 문제 (자동 생성, CC BY-SA 4.0)
+- src/vocab/jlpt-n1.js … jlpt-n5.js: JLPT 등급별 단어 문제 (자동 생성, CC BY-SA 4.0)
 - src/vocab/ime-dict.js: 로마자 입력 변환 사전 (자동 생성, CC BY-SA 4.0)
 - scripts/fetch-sources.mjs, scripts/build-jlpt.mjs, scripts/build-ime-dict.mjs: 원본 내려받기와 데이터·사전 생성
 - DATA_LICENSE.md: 데이터 출처와 라이선스
@@ -63,14 +63,14 @@ Enter 한 번으로 현재 후보 선택, 다시 Enter로 제출. ↑↓로 후�
 예문 추가: src/data.js의 raw 배열에 동일 구조로 추가하세요. 운영 서비스에서는 고정된 데이터 ID와 검수된 사전, 서버 DB를 사용하는 방식으로 확장하는 것을 권장합니다.
 
 테스트:
-- 단위 테스트: `npm test` (로마자 변환, 역활용, 변환 사전, 생성 데이터 4,018문제 전수 검사)
+- 단위 테스트: `npm test` (로마자 변환, 역활용, 변환 사전, 생성 데이터 약 6,850문제 전수 검사)
 - E2E 테스트: `npm run test:e2e` (배포용 빌드를 띄워 설치된 Chrome으로 학습 흐름·복습·저장 실패·모바일 화면 등 24개 시나리오 검사. 처음 한 번 `npm install` 필요)
 
 ## JLPT 데이터·변환 사전 다시 만들기
 ```bash
 node scripts/fetch-sources.mjs N5 N4 N3 N2 N1
 node scripts/translate-deepl.mjs      # 선택: 한국어 번역이 없는 예문을 DeepL로 번역 (환경 변수 DEEPL_AUTH_KEY 필요, 이미 번역한 문장은 건너뜀)
-node scripts/build-jlpt.mjs N1 N2
+node scripts/build-jlpt.mjs N1 N2 N3 N4 N5
 node scripts/build-ime-dict.mjs
 ```
 DeepL 번역 결과는 `.data-cache/deepl-ko.json`에 보관되므로, 데이터를 다시 만들 때 재번역하지 않습니다. 원본은 `.data-cache/`(Git 제외)에 저장되고, 생성 통계는 `.data-cache/build-report.json`에 남습니다.

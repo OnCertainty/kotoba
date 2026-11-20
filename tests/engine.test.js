@@ -5,8 +5,11 @@ import imeText from '../src/vocab/ime-dict.js';
 import { data } from '../src/data.js';
 import n1 from '../src/vocab/jlpt-n1.js';
 import n2 from '../src/vocab/jlpt-n2.js';
+import n3 from '../src/vocab/jlpt-n3.js';
+import n4 from '../src/vocab/jlpt-n4.js';
+import n5 from '../src/vocab/jlpt-n5.js';
 
-const jlpt = [...n2, ...n1];
+const jlpt = [...n5, ...n4, ...n3, ...n2, ...n1];
 const all = [...data, ...jlpt];
 const ime = createImeDict(imeText);
 
@@ -68,7 +71,8 @@ test('sample data fields are complete', () => {
 });
 
 test('JLPT data is consistent', () => {
-  assert.ok(n1.length > 2000 && n2.length > 1000);
+  assert.ok(n1.length > 2000 && n2.length > 1000 && n3.length > 1000 && n4.length > 500 && n5.length > 500);
+  for (const [lv, list] of [['N1', n1], ['N2', n2], ['N3', n3], ['N4', n4], ['N5', n5]]) for (const d of list) assert.equal(d.level, lv, d.id);
   const required = ['id', 'level', 'answer', 'reading', 'base', 'baseReading', 'stem', 'meaning', 'grammar', 'romaji', 'translation', 'tatoebaId'];
   for (const d of jlpt) {
     for (const k of required) assert.ok(d[k], `${d.id} ${k}`);

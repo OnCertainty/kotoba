@@ -35,12 +35,15 @@ function readKey() {
 }
 
 // 번역 대상: 사람이 번역한 한국어(Tatoeba)가 없는 JLPT 예문
-const { default: n1 } = await import(new URL('../src/vocab/jlpt-n1.js', import.meta.url));
-const { default: n2 } = await import(new URL('../src/vocab/jlpt-n2.js', import.meta.url));
+// src/vocab에 있는 모든 등급 파일 (jlpt-n1.js … jlpt-n5.js)
+const vocabDir = path.join(root, 'src', 'vocab');
+const levelFiles = fs.readdirSync(vocabDir).filter(f => /^jlpt-n\d\.js$/.test(f)).sort();
+const allItems = [];
+for (const f of levelFiles) allItems.push(...(await import(new URL(`../src/vocab/${f}`, import.meta.url))).default);
 const cache = fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, 'utf8')) : {};
 const seen = new Set();
 const targets = [];
-for (const d of [...n2, ...n1]) {
+for (const d of allItems) {
   if (d.translationSource === 'tatoeba' || d.tatoebaKoId) continue;
   const ja = d.before + d.answer + d.after;
   const id = String(d.tatoebaId);
@@ -117,4 +120,4 @@ async function worker() {
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 save();
 console.log(`완료: 번역 ${done}, 실패 ${failed}. 저장: ${path.relative(root, cacheFile)}`);
-console.log('다음 단계: node scripts/build-jlpt.mjs N1 N2');
+console.log('다음 단계: node scripts/build-jlpt.mjs N1 N2 N3 N4 N5');

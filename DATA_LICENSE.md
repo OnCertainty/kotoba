@@ -49,7 +49,7 @@ EDRDG 라이선스는 재배포 데이터를 적당히 최신으로 유지하도
 
 ```bash
 node scripts/fetch-sources.mjs N5 N4 N3 N2 N1
-node scripts/build-jlpt.mjs N1 N2
+node scripts/build-jlpt.mjs N1 N2 N3 N4 N5
 node scripts/build-ime-dict.mjs
 ```
 
